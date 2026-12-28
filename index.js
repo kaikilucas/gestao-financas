@@ -162,7 +162,9 @@ function painel() {
     f = soma(a, "valor"),
     s = soma(g, "valor"),
     dias = new Set(a.map((x) => x.data)).size;
-  const af = a.flatMap((x) => itens(x).map((p) => ({ ...p, id: x.id }))).filter((x) => !fp || x.proc == fp),
+  const af = a
+      .flatMap((x) => itens(x).map((p) => ({ ...p, id: x.id })))
+      .filter((x) => !fp || x.proc == fp),
     gf = g.filter((x) => !fc || x.cat == fc);
   return `<div class="topo"><h1>Dashboard</h1><button class="alt" onclick="cores()">🎨 Cores</button></div>${filtro()}<div class="total">${nomeTotal("Lucro")}<b>${R(f - s)}</b></div><div class="grid">${mini("Faturamento", R(f))}${mini("Gastos", R(s))}${mini("Média de ganho por dia", R(dias ? f / dias : 0))}${mini("Margem média", f ? Math.round(((f - s) / f) * 100) + "%" : "0%")}</div>
 <section><h2>Atendimentos</h2>${sel("Todos os procedimentos", [...db.proc.map((x) => x.nome), ...db.at.flatMap(itens).map((x) => x.proc)], fp, "fp")}${curta("at", barras(af, "proc", "var(--g)"), new Set(af.map((x) => x.proc)).size)}<p class="res"><span><small>Total de atendimentos</small><b class="n">${new Set(af.map((x) => x.id)).size}</b></span><b>${R(soma(af, "valor"))}</b></p></section>
@@ -232,10 +234,13 @@ function gasto(i) {
   };
 }
 function porDia(l) {
-  const at = l == "at",
-    lista = at
-      ? db.at.filter(dentro).reverse()
-      : db[l].filter(dentro).sort((a, b) => b.data.localeCompare(a.data));
+  const at = l == "at";
+
+  // Ordena atendimentos e gastos pela data mais recente
+  const lista = (at ? db.at : db.gastos)
+    .filter(dentro)
+    .sort((a, b) => b.data.localeCompare(a.data));
+
   return (
     '<div class="dia">' +
     (lista
@@ -244,10 +249,23 @@ function porDia(l) {
         const mc = new Date(x.data + "T12:00")
           .toLocaleDateString("pt-BR", { month: "short" })
           .replace(".", "");
+
         const botoes = `<button class="alt" onclick="${at ? "atender" : "gasto"}('${x.id}')">Editar</button><button class="del" onclick="apaga(this,'${l}','${x.id}')">Excluir</button>`;
+
         const data = `<time datetime="${x.data}"><b>${x.data.slice(8)}</b>${mc}</time>`;
+
         if (at)
-          return `<article class="at"><header><div><small>Cliente</small><p>${esc(extra || "Não informado")}</p></div>${data}</header><small>Procedimento</small><ul>${itens(x).map((p) => `<li><span>${esc(p.proc)}</span><span>${R(p.valor)}</span></li>`).join("")}</ul><div class="valor"><span>Total</span><strong>${R(x.valor)}</strong></div><footer>${botoes}</footer></article>`;
+          return `<article class="at"><header><div><small>Cliente</small><p>${esc(extra || "Não informado")}</p></div>${data}</header><small>Procedimento</small><ul>${itens(
+            x,
+          )
+            .map(
+              (p) =>
+                `<li><span>${esc(p.proc)}</span><span>${R(p.valor)}</span></li>`,
+            )
+            .join(
+              "",
+            )}</ul><div class="valor"><span>Total</span><strong>${R(x.valor)}</strong></div><footer>${botoes}</footer></article>`;
+
         return `<article><div class="info">${data}<span><b>${esc(x.cat)}</b>${extra ? `<small>${esc(extra)}</small>` : ""}</span><strong>${R(x.valor)}</strong></div><footer>${botoes}</footer></article>`;
       })
       .join("") ||
@@ -391,7 +409,9 @@ function atender(i) {
       })),
     atualiza = () => {
       $("#tot").textContent = R(soma(ler(), "valor"));
-      linhas().forEach((l) => (l.querySelector(".tira").hidden = linhas().length < 2));
+      linhas().forEach(
+        (l) => (l.querySelector(".tira").hidden = linhas().length < 2),
+      );
     };
   $("#mais").onclick = () => {
     $("#itens").insertAdjacentHTML("beforeend", linhaProc(novoItem()));
@@ -405,7 +425,9 @@ function atender(i) {
   };
   f.onchange = (e) => {
     if (e.target.name == "p")
-      e.target.closest(".item").querySelector("input").value = preco(e.target.value);
+      e.target.closest(".item").querySelector("input").value = preco(
+        e.target.value,
+      );
     atualiza();
   };
   // espera a máscara de moeda formatar o valor
@@ -459,7 +481,10 @@ function valida(d) {
         x.valor >= 0 &&
         (x.itens === undefined ||
           (Array.isArray(x.itens) &&
-            x.itens.every((p) => p && txt(p.proc) && typeof p.valor == "number" && p.valor >= 0))),
+            x.itens.every(
+              (p) =>
+                p && txt(p.proc) && typeof p.valor == "number" && p.valor >= 0,
+            ))),
       gastos: (x) => txt(x.cat) && x.valor >= 0,
       cats: (x) => txt(x.nome),
     };
@@ -550,7 +575,10 @@ render();
         : matchMedia("(prefers-color-scheme: dark)").matches,
     icone = () => {
       bt.textContent = escuro() ? "☀️" : "🌙";
-      bt.setAttribute("aria-label", escuro() ? "Usar tema claro" : "Usar tema escuro");
+      bt.setAttribute(
+        "aria-label",
+        escuro() ? "Usar tema claro" : "Usar tema escuro",
+      );
     };
   try {
     const t = localStorage.getItem("tema");
