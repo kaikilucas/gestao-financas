@@ -1,7 +1,7 @@
 {
   "name": "Gestão de Finanças",
   "short_name": "Finanças",
-  "start_url": "index.html",
+ "start_url": "/gestao-financas/",
   "display": "standalone",
   "background_color": "#0b6e4f",
   "theme_color": "#0b6e4f",
