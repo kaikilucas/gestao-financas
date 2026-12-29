@@ -8,6 +8,7 @@ try {
 } catch (e) {}
 db.gastos = db.gastos || [];
 db.cats = db.cats || [];
+db.metas = db.metas || [];
 ["gesturestart", "dblclick"].forEach((t) =>
   document.addEventListener(t, (e) => e.preventDefault(), {
     passive: false,
@@ -81,7 +82,7 @@ function barras(l, k, cor) {
       .sort((a, b) => b[1][0] - a[1][0])
       .map(
         ([n, v]) =>
-          `<div class="bar"><div><em>${v[1]}</em><span><b>${esc(n)}</b></span><strong>${R(v[0])}</strong></div><i style="width:${(v[0] / max) * 100}%;background:${cor}"></i></div>`,
+          `<div class="bar"><div><em>${v[1]}</em><span><b>${esc(n)}</b>${k == "proc" ? iconeProc(n) : iconeDesp(n)}</span><strong>${R(v[0])}</strong></div><i style="width:${(v[0] / max) * 100}%;background:${cor}"></i></div>`,
       )
       .join("") || "<p>Sem registros neste período.</p>"
   );
@@ -233,6 +234,63 @@ function gasto(i) {
     save();
   };
 }
+// ícone escolhido pelo nome do procedimento (a primeira regra que combinar vence)
+const ICONES = [
+  [
+    /buco/,
+    "Buço",
+    "M3 15c3-4 6-5 9-3 3-2 6-1 9 3-3 4-6 5-9 5s-6-1-9-5zM3 15c4 1 14 1 18 0M7 7l1 2M10.5 6l.5 2M13.5 6l-.5 2M17 7l-1 2",
+  ],
+  [
+    /remocao|remover|quimica/,
+    "Remoção química",
+    "M12 2c2 2.5 3 4 3 5.5a3 3 0 0 1-6 0C9 6 10 4.5 12 2zM3 13c2.5 4 5.5 5.5 9 5.5s6.5-1.5 9-5.5M12 18.5V22M7.5 17.3 6 20.5M16.5 17.3l1.5 3.2",
+  ],
+  [
+    /manuten|retoque/,
+    "Manutenção",
+    "M21 3C15 7 10 11 6.5 16v5H4M21 3c-3 6-7 10-12 14l-2.5 4",
+  ],
+  [
+    /sobrancelha|design|henna|brow|microblading/,
+    "Sobrancelha",
+    "M2.5 15.5C6 8.5 14 7 21.5 12.5 14.5 10.5 8.5 11.5 2.5 15.5z",
+  ],
+  [
+    /volume|cilio|fio a fio|lash|brasileiro|egipcio|russo|hibrido|classico|fox/,
+    "Cílios",
+    "M3 8c2.5 4 5.5 6 9 6s6.5-2 9-6M12 14v4M7.5 12.8 6 16.5M16.5 12.8l1.5 3.7M4.2 10 2 13M19.8 10l2.2 3",
+  ],
+];
+const iconeProc = (nome) => {
+  const n = String(nome)
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase(),
+    i = ICONES.find((x) => x[0].test(n));
+  return i
+    ? `<svg class="ico" viewBox="0 0 24 24" role="img" aria-label="${i[1]}"><path d="${i[2]}"/></svg>`
+    : "";
+};
+const ICONES_DESP = [
+  [/alugu/, "Aluguel", "M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6"],
+  [/internet|wi-?fi/, "Internet", "M2 9a15 15 0 0 1 20 0M5.5 13a10 10 0 0 1 13 0M9 16.5a5 5 0 0 1 6 0M12 20h.01"],
+  [/materia|produto/, "Material", "M3 7.5 12 3l9 4.5v9L12 21l-9-4.5zM3 7.5l9 4.5 9-4.5M12 12v9"],
+  [/\bmei\b|^das\b|imposto/, "MEI", "M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"],
+];
+const iconeDesp = (nome) => {
+  const n = String(nome)
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase(),
+    i = ICONES_DESP.find((x) => x[0].test(n));
+  const [, rotulo, d] = i || [
+    0,
+    "Despesa",
+    "M3 7h18v12H3zM3 10h18M7 15h4",
+  ];
+  return `<svg class="ico" viewBox="0 0 24 24" role="img" aria-label="${rotulo}"><path d="${d}"/></svg>`;
+};
 function porDia(l) {
   const at = l == "at";
 
@@ -260,18 +318,59 @@ function porDia(l) {
           )
             .map(
               (p) =>
-                `<li><span>${esc(p.proc)}</span><span>${R(p.valor)}</span></li>`,
+                `<li><span>${esc(p.proc)}${iconeProc(p.proc)}</span><span>${R(p.valor)}</span></li>`,
             )
             .join(
               "",
             )}</ul><div class="valor"><span>Total</span><strong>${R(x.valor)}</strong></div><footer>${botoes}</footer></article>`;
 
-        return `<article><div class="info">${data}<span><b>${esc(x.cat)}</b>${extra ? `<small>${esc(extra)}</small>` : ""}</span><strong>${R(x.valor)}</strong></div><footer>${botoes}</footer></article>`;
+        return `<article><div class="info">${data}<span><b>${esc(x.cat)}</b>${iconeDesp(x.cat)}${extra ? `<small>${esc(extra)}</small>` : ""}</span><strong>${R(x.valor)}</strong></div><footer>${botoes}</footer></article>`;
       })
       .join("") ||
       `<p>Nenhum ${at ? "atendimento" : "gasto"} neste período.</p>`) +
     "</div>"
   );
+}
+let editaNome = false;
+function salvaNome(e) {
+  e.preventDefault();
+  db.nome = e.target.elements.nome.value.trim();
+  editaNome = false;
+  save();
+}
+function cartaoMeta(m) {
+  const feito = soma(
+      db.at.filter((x) => x.data >= m.de && x.data <= m.data),
+      "valor",
+    ),
+    falta = m.valor - feito,
+    pct = m.valor ? Math.min(100, Math.floor((feito / m.valor) * 100)) : 0,
+    situacao =
+      falta <= 0.004
+        ? "Meta alcançada! 🎉"
+        : (m.data < hoje() ? "Prazo encerrado. Faltaram " : "Falta ") +
+          R(falta);
+  return `<article><div class="info"><span><b>${esc(m.nome)}</b><small>${dia(m.de)} até ${dia(m.data)}</small></span><strong>${R(m.valor)}</strong></div><div class="bar"><div><span>Já ganho: <b>${R(feito)}</b></span><strong>${pct}%</strong></div><i style="width:${pct}%;background:var(--g)"></i></div><p><b>${situacao}</b></p><footer><button class="alt" onclick="meta('${m.id}')">Editar</button><button class="del" onclick="apaga(this,'metas','${m.id}')">Excluir</button></footer></article>`;
+}
+function meta(i) {
+  const m = db.metas.find((x) => x.id == i) || {};
+  abre(
+    `<form id="f"><h2>${i ? "Editar" : "Nova"} meta</h2><label>Nome da meta<input name="nome" required value="${esc(m.nome || "")}"></label><label>Valor da meta<input name="valor" inputmode="numeric" placeholder="0,00" required value="${br(m.valor)}"></label><label>Contar ganhos a partir de<input name="de" type="date" required value="${m.de || hoje().slice(0, 8) + "01"}"></label><label>Data da meta<input name="data" type="date" required value="${m.data || ""}"></label>${fim}`,
+  );
+  $("#f").onsubmit = (e) => {
+    e.preventDefault();
+    const f = e.target.elements,
+      [de, data] = [f.de.value, f.data.value].sort(),
+      n = {
+        id: i || id(),
+        nome: f.nome.value.trim(),
+        valor: num(f.valor.value),
+        de,
+        data,
+      };
+    i ? Object.assign(m, n) : db.metas.push(n);
+    save();
+  };
 }
 function render() {
   let h;
@@ -281,18 +380,32 @@ function render() {
       `<h1>Gastos</h1>${filtro()}<div class="total">${nomeTotal("Total")}<b>${R(soma(db.gastos.filter(dentro), "valor"))}</b></div><button class="add" onclick="gasto()">Adicionar gasto</button>` +
       porDia("gastos");
   else if (tab == "Backup")
-    h = `<h1>Backup</h1><section><h2>Exportar</h2><p>Baixe um arquivo JSON com procedimentos, atendimentos, gastos e despesas.</p><button class="add" onclick="exportar()">Exportar dados</button></section><section><h2>Importar</h2><p>Restaure um backup. Os dados atuais serão substituídos.</p><label class="imp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><b>Escolher arquivo de backup</b><small>Formato JSON</small><input type="file" accept=".json,application/json" onchange="importar(this)"></label></section><section class="perigo"><h2>Apagar todos os dados</h2><p>Atenção: isso apaga procedimentos, atendimentos, gastos e despesas.</p><p>Não é possível desfazer. Exporte um backup antes.</p><button class="add" onclick="zerar()">Apagar todos os dados</button></section>`;
+    h = `<h1>Backup</h1><section><h2>Exportar</h2><p>Baixe um arquivo JSON com procedimentos, atendimentos, gastos, despesas e metas.</p><button class="add" onclick="exportar()">Exportar dados</button></section><section><h2>Importar</h2><p>Restaure um backup. Os dados atuais serão substituídos.</p><label class="imp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><b>Escolher arquivo de backup</b><small>Formato JSON</small><input type="file" accept=".json,application/json" onchange="importar(this)"></label></section><section class="perigo"><h2>Apagar todos os dados</h2><p>Atenção: isso apaga procedimentos, atendimentos, gastos, despesas e metas.</p><p>Não é possível desfazer. Exporte um backup antes.</p><button class="add" onclick="zerar()">Apagar todos os dados</button></section>`;
   else if (tab == "Despesas") {
     h =
       `<h1>Despesas</h1><button class="add" onclick="categoria()">Nova despesa</button><div class="dia">` +
       (db.cats
         .map(
           (c) =>
-            `<article><div class="info"><span><b>${esc(c.nome)}</b></span>${c.valor ? `<strong>${R(c.valor)}</strong>` : ""}</div><footer><button class="alt" onclick="categoria('${c.id}')">Editar</button><button class="del" onclick="apaga(this,'cats','${c.id}')">Excluir</button></footer></article>`,
+            `<article><div class="info"><span><b>${esc(c.nome)}</b>${iconeDesp(c.nome)}</span>${c.valor ? `<strong>${R(c.valor)}</strong>` : ""}</div><footer><button class="alt" onclick="categoria('${c.id}')">Editar</button><button class="del" onclick="apaga(this,'cats','${c.id}')">Excluir</button></footer></article>`,
         )
         .join("") ||
         "<p>Crie sua primeira despesa, como Material ou Aluguel.</p>") +
       "</div>";
+  } else if (tab == "Metas") {
+    h =
+      `<h1>Metas</h1><button class="add" onclick="meta()">Nova meta</button><div class="dia">` +
+      (db.metas.map(cartaoMeta).join("") ||
+        "<p>Crie sua primeira meta ou objetivo.</p>") +
+      "</div>";
+  } else if (tab == "Minha conta") {
+    const f = soma(db.at, "valor"),
+      s = soma(db.gastos, "valor");
+    h = `<h1>Minha conta</h1>${
+      db.nome && !editaNome
+        ? `<section><h2>Olá, ${esc(db.nome)}</h2><button class="alt" onclick="editaNome=true;render()">Editar nome</button></section>`
+        : `<section><form onsubmit="salvaNome(event)"><label>Seu nome:<input name="nome" required value="${esc(db.nome || "")}"></label><div class="acts"><button>Salvar</button></div></form></section>`
+    }<h2 style="margin-top:20px">Desde o começo</h2><div class="total">Lucro total<b>${R(f - s)}</b></div><div class="grid">${mini("Atendimentos feitos", db.at.length)}${mini("Faturamento total", R(f))}${mini("Gasto total", R(s))}</div>`;
   } else if (tab == "Atendimentos") {
     const mes = db.at.filter(dentro);
     h =
@@ -304,7 +417,7 @@ function render() {
       (db.proc
         .map(
           (p) =>
-            `<article><div class="info"><span><b>${esc(p.nome)}</b></span><strong>${R(p.preco)}</strong></div><footer><button class="alt" onclick="proc('${p.id}')">Editar</button><button class="del" onclick="apaga(this,'proc','${p.id}')">Excluir</button></footer></article>`,
+            `<article data-id="${p.id}"><div class="info"><span class="pega" title="Arraste para reordenar">⠿</span><span class="nome"><b>${esc(p.nome)}</b>${iconeProc(p.nome)}</span><strong>${R(p.preco)}</strong></div><footer><button class="alt" onclick="proc('${p.id}')">Editar</button><button class="del" onclick="apaga(this,'proc','${p.id}')">Excluir</button></footer></article>`,
         )
         .join("") || "<p>Cadastre seu primeiro procedimento.</p>") +
       "</div>";
@@ -316,7 +429,9 @@ function render() {
     Procedimentos: "M4 8l8-5 8 5v8l-8 5-8-5zM4 8l8 5 8-5M12 13v8",
     Gastos: "M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM8 8h8M8 12h8",
     Despesas: "M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01",
+    Metas: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 12h.01",
     Backup: "M12 3v12M7 10l5 5 5-5M4 21h16",
+    "Minha conta": "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21c0-4 4-6 8-6s8 2 8 6",
   };
   $("#nav").innerHTML = Object.keys(IC)
     .map(
@@ -329,6 +444,14 @@ function apaga(b, l, i) {
   if (!b.dataset.ok) {
     b.dataset.ok = 1;
     b.textContent = "Confirmar?";
+    // tocar em qualquer outro lugar cancela a confirmação
+    const volta = (e) => {
+      if (b.contains(e.target)) return;
+      delete b.dataset.ok;
+      b.textContent = "Excluir";
+      removeEventListener("pointerdown", volta, true);
+    };
+    addEventListener("pointerdown", volta, true);
     return;
   }
   db[l] = db[l].filter((x) => x.id != i);
@@ -505,12 +628,28 @@ function valida(d) {
     )
       throw 0;
   }
-  return { proc: d.proc, at: d.at, gastos: d.gastos, cats: d.cats };
+  const data = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v),
+    metas = d.metas || [];
+  if (
+    !Array.isArray(metas) ||
+    !metas.every(
+      (m) =>
+        m &&
+        /^[a-z0-9]+$/i.test(m.id) &&
+        txt(m.nome) &&
+        typeof m.valor == "number" &&
+        data(m.de) &&
+        data(m.data),
+    )
+  )
+    throw 0;
+  const nome = txt(d.nome) ? d.nome : "";
+  return { proc: d.proc, at: d.at, gastos: d.gastos, cats: d.cats, metas, nome };
 }
 let novo;
 function zerar() {
   abre(
-    `<div class="perigo"><h2>Apagar tudo?</h2><p>Todos os seus dados serão apagados para sempre.</p><div class="acts"><button onclick="db={proc:[],at:[],gastos:[],cats:[]};fp=fc='';save()">Sim, apagar tudo</button><button class="alt" onclick="$('#dlg').close()">Cancelar</button></div></div>`,
+    `<div class="perigo"><h2>Apagar tudo?</h2><p>Todos os seus dados serão apagados para sempre.</p><div class="acts"><button onclick="db={proc:[],at:[],gastos:[],cats:[],metas:[]};fp=fc='';save();aviso('Todos os dados foram apagados com sucesso!')">Sim, apagar tudo</button><button class="alt" onclick="$('#dlg').close()">Cancelar</button></div></div>`,
   );
 }
 async function importar(i) {
@@ -519,7 +658,7 @@ async function importar(i) {
   try {
     novo = valida(JSON.parse(await f.text()));
     abre(
-      `<h2>Importar backup?</h2><p>${novo.at.length} atendimentos, ${novo.gastos.length} gastos, ${novo.proc.length} procedimentos e ${novo.cats.length} despesas. Os dados atuais serão substituídos.</p><div class="acts"><button onclick="db=novo;save()">Substituir dados</button><button class="alt" onclick="$('#dlg').close()">Cancelar</button></div>`,
+      `<h2>Importar backup?</h2><p>${novo.at.length} atendimentos, ${novo.gastos.length} gastos, ${novo.proc.length} procedimentos e ${novo.cats.length} despesas. Os dados atuais serão substituídos.</p><div class="acts"><button onclick="db=novo;save();aviso('Backup importado com sucesso!')">Substituir dados</button><button class="alt" onclick="$('#dlg').close()">Cancelar</button></div>`,
     );
   } catch (e) {
     aviso("Este arquivo não é um backup válido deste app.");
@@ -593,3 +732,51 @@ render();
   };
   icone();
 }
+
+// data de hoje fixa no canto da tela
+{
+  const el = document.body.appendChild(document.createElement("div")),
+    escreve = () =>
+      (el.textContent = new Date().toLocaleDateString("pt-BR", {
+        day: "numeric",
+        month: "long",
+      }));
+  el.id = "hoje";
+  escreve();
+  setInterval(escreve, 60000);
+}
+
+// arrastar procedimentos pelo ⠿ para mudar a ordem
+document.addEventListener("pointerdown", (e) => {
+  const pega = e.target.closest(".pega");
+  if (!pega) return;
+  e.preventDefault();
+  const a = pega.closest("article"),
+    lista = a.parentNode,
+    meio = (x) => {
+      const r = x.getBoundingClientRect();
+      return r.top + r.height / 2;
+    },
+    move = (ev) => {
+      // quem se move no HTML são os vizinhos, para não perder o toque
+      let v;
+      while ((v = a.previousElementSibling) && ev.clientY < meio(v))
+        lista.insertBefore(v, a.nextSibling);
+      while ((v = a.nextElementSibling) && ev.clientY > meio(v))
+        lista.insertBefore(v, a);
+      if (ev.clientY < 70) scrollBy(0, -10);
+      else if (ev.clientY > innerHeight - 100) scrollBy(0, 10);
+    },
+    solta = () => {
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", solta);
+      removeEventListener("pointercancel", solta);
+      const ids = [...lista.children].map((x) => x.dataset.id);
+      db.proc.sort((x, y) => ids.indexOf(x.id) - ids.indexOf(y.id));
+      save();
+    };
+  a.classList.add("arrastando");
+  addEventListener("pointermove", move);
+  addEventListener("pointerup", solta);
+  addEventListener("pointercancel", solta);
+});
