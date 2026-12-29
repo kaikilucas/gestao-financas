@@ -739,20 +739,23 @@ main {
     font-weight: 600;
 }
 
-/* 8 abas: duas linhas no celular */
+/* 8 abas em uma fileira: no celular o menu desliza para o lado */
 @media (max-width: 599px) {
     nav {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+    }
+
+    nav::-webkit-scrollbar {
+        display: none;
     }
 
     nav button {
+        flex: 1 0 auto;
+        min-width: 70px;
+        padding: 10px 6px 8px;
         font-size: 10px;
-        padding: 7px 0 5px;
-    }
-
-    main {
-        padding-bottom: 140px;
     }
 }
 

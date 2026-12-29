@@ -439,6 +439,11 @@ function render() {
         `<button ${t == tab ? 'aria-current="page"' : ""} onclick="tab='${t}';mes='';modo='mes';de=ate='';render();scrollTo(0,0)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[t]}"/></svg>${t}</button>`,
     )
     .join("");
+  // mantém a aba atual visível no menu
+  const menu = $("#nav"),
+    ativo = menu.querySelector("[aria-current]");
+  menu.scrollLeft =
+    ativo.offsetLeft - (menu.clientWidth - ativo.offsetWidth) / 2;
 }
 function apaga(b, l, i) {
   if (!b.dataset.ok) {
